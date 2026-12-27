@@ -1,3 +1,5 @@
+import { defaultKitchenPhotos } from "@/lib/menuPhotos";
+import GalleryEditor from "./GalleryEditor";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
@@ -56,6 +58,7 @@ const ImageField = ({ value, onChange, testId }) => {
 const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showTheme = false, groupOptions = null }) => {
   const [data, setData] = useState(doc);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const cats = data.categories;
 
   const setCats = (next) => setData((d) => ({ ...d, categories: next }));
@@ -88,7 +91,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
       {
         id: slugify(`categoria-${cats.length + 1}-${Date.now()}`),
         name: "NUEVA CATEGORIA",
-        short: "Nueva",
+        short: "",
         time: null,
         sharedPrice: null,
         group: groupOptions ? groupOptions[0] : "cocina",
@@ -98,10 +101,15 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
     ]);
 
   const save = async () => {
+    if ((data.gallery ?? data.theme?.kitchenGallery)?.some(photo => !photo.alt.trim())) {
+      toast.error("Escribe el nombre de cada foto de la galería");
+      return;
+    }
     setSaving(true);
     try {
       const normalized = {
         ...data,
+        gallery: data.gallery?.map(photo => ({ ...photo, alt: photo.alt.trim() })),
         categories: data.categories.map((c) => ({
           ...c,
           time: c.time?.trim() || null,
@@ -127,6 +135,11 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
       <h1 className="font-menu text-xl font-bold uppercase tracking-wide text-gray-800">{title}</h1>
       {subtitle && <p className="mt-1 text-sm text-gray-500">{subtitle}</p>}
 
+      {data.gallery && (
+        <GalleryEditor photos={data.gallery} busy={uploading || saving} setUploading={setUploading}
+          onChange={gallery => setData(d => ({ ...d, gallery }))} />
+      )}
+
       {showName && (
         <div className="mt-5 rounded-xl border border-gray-200 bg-white p-5">
           <label className="mb-1 block text-xs font-bold uppercase tracking-widest text-gray-500">
@@ -139,6 +152,12 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
             onChange={(e) => setData((d) => ({ ...d, name: e.target.value }))}
           />
         </div>
+      )}
+
+      {showTheme && (
+        <GalleryEditor kitchen photos={theme.kitchenGallery ?? defaultKitchenPhotos}
+          busy={uploading || saving} setUploading={setUploading}
+          onChange={kitchenGallery => setData(d => ({ ...d, theme: { ...d.theme, kitchenGallery } }))} />
       )}
 
       {showTheme && (
@@ -230,7 +249,9 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
               />
               <input
                 className={`${inputCls} w-28`}
-                placeholder="Etiqueta corta"
+                aria-label="Etiqueta corta"
+                title="Si dejas la etiqueta corta en blanco, el menú mostrará el nombre de la categoría."
+                placeholder={cat.name?.trim() || "Etiqueta corta"}
                 value={cat.short || ""}
                 onChange={(e) => patchCat(ci, { short: e.target.value })}
               />
@@ -380,10 +401,10 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
           <button
             data-testid="editor-guardar"
             onClick={save}
-            disabled={saving}
+            disabled={saving || uploading}
             className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
           >
-            <Save className="h-4 w-4" /> {saving ? "Guardando..." : "Guardar cambios"}
+            <Save className="h-4 w-4" /> {uploading ? "Subiendo fotos..." : saving ? "Guardando..." : "Guardar cambios"}
           </button>
         </div>
       </div>

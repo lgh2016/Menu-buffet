@@ -1,4 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import useCategoryScroll from "@/hooks/useCategoryScroll";
+import { defaultDrinkPhotos, defaultKitchenPhotos } from "@/lib/menuPhotos";
+import Copyright from "@/components/Copyright";
+import { useSearchParams } from "react-router-dom";
+import { MenuChoices, SeparateMenu, menuType } from "@/components/SeparateMenu";
+import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { api } from "@/lib/api";
 import useScreenWakeLock from "@/hooks/useScreenWakeLock";
@@ -16,14 +21,6 @@ const GROUPS = [
 ];
 
 const PHOTO_BREAKS = {
-  cocina: [
-    { src: "/images/foto-camarones.jpg", alt: "Camarones" },
-    { src: "/images/foto-pescado.jpg", alt: "Mojarra frita" },
-  ],
-  bebidas: [
-    { src: "/images/foto-michelada.jpg", alt: "Michelada" },
-    { src: "/images/foto-cerveza.jpg", alt: "Cerveza" },
-  ],
   dulce: [
     { src: "/images/foto-cafe.jpg", alt: "Café" },
     { src: "/images/foto-postre.jpg", alt: "Crepas flambeadas" },
@@ -51,7 +48,6 @@ const MenuPage = () => {
   const lenisRef = useRef(null);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const [activeId, setActiveId] = useState(null);
   // Evita que el teléfono/tablet apague la pantalla mientras el menú está abierto.
   useScreenWakeLock();
 
@@ -67,16 +63,48 @@ const MenuPage = () => {
 
   // El menú público combina: categorías del buffet activo + catálogo global de bebidas.
   // En "Para el antojo" el café (catálogo global) va primero para conservar el orden original.
-  const categories = useMemo(() => {
-    if (!data) return [];
+  const [params, setParams] = useSearchParams();
+  const buffetPosition = useRef(null);
+  const menus = useMemo(() => {
+    const groups = { buffet: [], carta: [], snacks: [] };
+    if (!data) return groups;
     const buffetCats = data.buffet.categories || [];
     const drinkCats = data.drinks || [];
     const byGroup = (g) =>
       g === "dulce"
         ? [...drinkCats.filter((c) => c.group === g), ...buffetCats.filter((c) => c.group === g)]
         : [...buffetCats.filter((c) => c.group === g), ...drinkCats.filter((c) => c.group === g)];
-    return GROUPS.flatMap((g) => byGroup(g.id));
+    for (const category of GROUPS.flatMap(g => byGroup(g.id))) {
+      groups[buffetCats.includes(category) ? menuType(category) : "buffet"].push(category);
+    }
+    return groups;
   }, [data]);
+  const categories = menus.buffet;
+  const requested = params.get("menu");
+  const separate = (requested === "carta" || requested === "snacks") && menus[requested].length > 0;
+
+  function changeMenu(key) {
+    const next = new URLSearchParams(params);
+    if (key) {
+      buffetPosition.current = window.scrollY;
+      next.set("menu", key);
+    } else {
+      next.delete("menu");
+    }
+    setParams(next, { replace: !key });
+  }
+
+  useLayoutEffect(() => {
+    if (!data || (!separate && buffetPosition.current === null)) return;
+    const y = separate ? 0 : buffetPosition.current;
+    const lenis = lenisRef.current;
+    if (lenis) {
+      lenis.resize();
+      lenis.scrollTo(y, { immediate: true, force: true });
+    } else {
+      window.scrollTo({ top: y, behavior: "instant" });
+    }
+  }, [data, separate]);
 
   // Tema visual del buffet activo: las bebidas globales heredan el mismo estilo.
   useEffect(() => {
@@ -89,30 +117,7 @@ const MenuPage = () => {
     root.setProperty("--papel", theme.backgroundColor);
   }, [data]);
 
-  useEffect(() => {
-    if (!categories.length) return;
-    setActiveId(categories[0].id);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) setActiveId(entry.target.dataset.navSection);
-        });
-      },
-      { rootMargin: "-30% 0px -60% 0px" }
-    );
-    document.querySelectorAll("[data-nav-section]").forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
-  }, [categories]);
-
-  const scrollTo = (id) => {
-    const target = document.getElementById(id);
-    if (!target) return;
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(target, { offset: -76, duration: 1.1 });
-    } else {
-      target.scrollIntoView({ behavior: "smooth" });
-    }
-  };
+  const { activeId, scrollTo } = useCategoryScroll(categories, separate, lenisRef);
 
   if (error) {
     return (
@@ -137,7 +142,17 @@ const MenuPage = () => {
     );
   }
 
+  if (separate) {
+    return <SeparateMenu key={requested} sections={menus[requested]} back={() => changeMenu(null)} />;
+  }
+  const choices = <MenuChoices menus={menus} open={changeMenu} />;
   const theme = data.buffet.theme || {};
+
+  const photos = {
+    ...PHOTO_BREAKS,
+    cocina: theme.kitchenGallery ?? defaultKitchenPhotos,
+    bebidas: data.drinkGallery ?? defaultDrinkPhotos,
+  };
 
   // Plantilla visual asociada al buffet activo: solo los buffets configurados con
   // template "mexican-independence" usan la experiencia especial de septiembre.
@@ -145,10 +160,11 @@ const MenuPage = () => {
     return (
       <SeptemberMenu
         buffet={data.buffet}
+        photos={photos}
         categories={categories}
         activeId={activeId}
         onSelect={scrollTo}
-      />
+      >{choices}</SeptemberMenu>
     );
   }
 
@@ -177,7 +193,7 @@ const MenuPage = () => {
         </div>
       </div>
 
-      <CategoryNav categories={categories} activeId={activeId} onSelect={scrollTo} />
+      <CategoryNav categories={categories} activeId={activeId} onSelect={scrollTo}>{choices}</CategoryNav>
 
       <main className="relative mx-auto max-w-5xl px-4 pb-24 pt-12 md:px-8">
         <CitrusSlice className="text-azul pointer-events-none absolute -right-10 top-40 h-40 w-40 opacity-[0.07]" />
@@ -194,12 +210,16 @@ const MenuPage = () => {
                 </span>
                 <span className="h-px flex-1 bg-blue-900/15" />
               </div>
-              <div className="gap-6 [column-fill:_balance] md:columns-2 [&>section]:mb-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {cats.map((cat) => (
                   <MenuSection key={cat.id} category={cat} />
                 ))}
               </div>
-              <PhotoBreak photos={PHOTO_BREAKS[group.id]} caption={group.label} />
+              <PhotoBreak
+                drinks={group.id === "bebidas"}
+                photos={photos[group.id]}
+                caption={group.label}
+              />
             </div>
           );
         })}
@@ -215,6 +235,7 @@ const MenuPage = () => {
         <p className="font-menu text-naranja mt-1 text-xs font-semibold uppercase tracking-[0.3em]">
           {data.buffet.name}
         </p>
+        <Copyright />
       </footer>
     </div>
   );

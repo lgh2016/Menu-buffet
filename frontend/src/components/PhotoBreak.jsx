@@ -1,34 +1,68 @@
-import { motion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const PhotoBreak = ({ photos, caption }) => {
+export default function PhotoBreak({ photos, caption, drinks = false, dark = false, testId }) {
+  const track = useRef(null);
+  const [slideWidth, setSlideWidth] = useState(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  useEffect(() => {
+    const row = track.current;
+    if (!row) return;
+    const measure = () => {
+      const left = row.scrollLeft > 1;
+      const right = row.scrollWidth - row.clientWidth - row.scrollLeft > 1;
+      setEdges(old => old.left === left && old.right === right ? old : { left, right });
+    };
+    const observer = new ResizeObserver(() => {
+      const gap = parseFloat(getComputedStyle(row).columnGap);
+      const available = row.clientWidth - 8;
+      const size = window.matchMedia("(min-width: 768px)").matches ? 224 : 176;
+      const count = Math.max(1, Math.floor((available + gap) / (size + gap)));
+      setSlideWidth(photos.length > count ? (available + gap) / count - gap : null);
+      measure();
+    });
+    observer.observe(row);
+    observer.observe(row.firstElementChild);
+    row.addEventListener("scroll", measure, { passive: true });
+    measure();
+    return () => {
+      observer.disconnect();
+      row.removeEventListener("scroll", measure);
+    };
+  }, [photos]);
+
+  if (!photos?.length) return null;
+  const overflow = edges.left || edges.right;
+  const step = direction => {
+    const row = track.current;
+    const width = row.firstElementChild.offsetWidth + parseFloat(getComputedStyle(row).columnGap);
+    row.scrollBy({ left: width * direction, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+  };
+  const control = "grid h-11 w-11 place-items-center rounded-full border border-current disabled:opacity-30";
   return (
-    <div data-testid={`fotos-${caption.replace(/\s+/g, "-").toLowerCase()}`} className="my-14 md:my-20">
-      <div className="flex flex-wrap items-center justify-center gap-6 md:gap-10">
+    <section data-testid={testId || `fotos-${caption.replace(/\s+/g, "-").toLowerCase()}`}
+      aria-label={`Fotos de ${caption}`} aria-roledescription={overflow ? "carrusel" : undefined}
+      className={`my-12 md:my-16 ${dark ? "text-[#c9a227]" : "text-azul"}`}>
+      <div ref={track} className="no-scrollbar flex snap-x snap-mandatory gap-6 overflow-x-auto px-1 pb-6 pt-2 md:gap-10">
         {photos.map((photo, i) => (
-          <motion.figure
-            key={photo.src}
-            initial={{ opacity: 0, y: 26 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.6, delay: i * 0.12, ease: "easeOut" }}
-            className={i % 2 === 1 ? "md:translate-y-6" : ""}
-          >
-            <div className="group overflow-hidden rounded-2xl shadow-[0_18px_44px_-20px_rgba(18,62,133,0.45)] ring-1 ring-blue-900/10">
-              <img
-                src={photo.src}
-                alt={photo.alt}
-                loading="lazy"
-                className="h-44 w-44 object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05] md:h-56 md:w-56"
-              />
+          <figure key={photo.src + i} style={{ width: slideWidth }} className="w-44 max-w-full shrink-0 snap-start first:ml-auto last:mr-auto md:w-56">
+            <div className="group mx-auto max-w-56 overflow-hidden rounded-2xl bg-white shadow-[0_18px_44px_-20px_rgba(18,62,133,0.45)] ring-1 ring-black/10">
+              <img src={photo.src} alt={photo.alt} loading="lazy"
+                className={`aspect-square w-full transition-transform duration-700 ease-out group-hover:scale-105 ${drinks ? "object-contain" : "object-cover"}`} />
             </div>
-            <figcaption className="font-menu text-azul mt-3 text-center text-[11px] font-semibold uppercase tracking-[0.3em]">
+            <figcaption className="font-menu mt-3 break-words text-center text-[11px] font-semibold uppercase tracking-[0.3em]">
               {photo.alt}
             </figcaption>
-          </motion.figure>
+          </figure>
         ))}
       </div>
-    </div>
+      {overflow && (
+        <div className="flex items-center justify-center gap-4">
+          <button className={control} aria-label="Foto anterior" disabled={!edges.left} onClick={() => step(-1)}><ChevronLeft size={20} /></button>
+          <span className="font-menu text-sm uppercase tracking-widest">{photos.length} fotos</span>
+          <button className={control} aria-label="Foto siguiente" disabled={!edges.right} onClick={() => step(1)}><ChevronRight size={20} /></button>
+        </div>
+      )}
+    </section>
   );
-};
-
-export default PhotoBreak;
+}

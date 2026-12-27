@@ -27,7 +27,7 @@ const AdminBuffets = () => {
     try {
       const { data } = await api.post("/buffets", { name: name.trim(), sourceId: sourceId || null });
       toast.success("Buffet creado");
-      navigate(`/admin/buffets/${data.id}`);
+      navigate(`/editar/${data.id}`);
     } catch {
       toast.error("No se pudo crear el buffet");
     }
@@ -37,7 +37,7 @@ const AdminBuffets = () => {
     try {
       const { data } = await api.post(`/buffets/${b.id}/duplicate`, { name: `${b.name} (copia)` });
       toast.success(`Copia independiente de "${b.name}" creada`);
-      navigate(`/admin/buffets/${data.id}`);
+      navigate(`/editar/${data.id}`);
     } catch {
       toast.error("No se pudo duplicar");
     }
@@ -153,7 +153,7 @@ const AdminBuffets = () => {
               <div className="mt-4 flex flex-wrap gap-2">
                 <button
                   data-testid={`buffet-editar-${b.id}`}
-                  onClick={() => navigate(`/admin/buffets/${b.id}`)}
+                  onClick={() => navigate(`/editar/${b.id}`)}
                   className="inline-flex items-center gap-1.5 rounded-full border border-gray-300 px-4 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   <Pencil className="h-3.5 w-3.5" /> Editar

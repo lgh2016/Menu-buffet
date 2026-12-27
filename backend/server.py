@@ -8,7 +8,7 @@ from typing import List, Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, APIRouter, HTTPException, UploadFile, File
 from fastapi.staticfiles import StaticFiles
-from starlette.middleware.cors import CORSMiddleware
+from panel import setup_panel
 from motor.motor_asyncio import AsyncIOMotorClient
 from pydantic import BaseModel, Field
 
@@ -20,7 +20,8 @@ load_dotenv(ROOT_DIR / ".env")
 client = AsyncIOMotorClient(os.environ["MONGO_URL"])
 db = client[os.environ["DB_NAME"]]
 
-app = FastAPI()
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+private = setup_panel(app, db)
 api_router = APIRouter(prefix="/api")
 
 UPLOAD_DIR = ROOT_DIR / "uploads"
@@ -48,6 +49,12 @@ class Category(BaseModel):
     products: List[Product] = Field(default_factory=list)
 
 
+class GalleryPhoto(BaseModel):
+    src: str = Field(pattern=r"^/(images/foto-(michelada|cerveza|camarones|pescado)\.jpg|api/uploads/[0-9a-f]{32}\.(jpg|png|webp))$")
+    alt: str = Field(min_length=1, max_length=80, pattern=r"\S")
+    hidden: bool = False
+
+
 class Theme(BaseModel):
     template: str = "classic"  # "classic" | "mexican-independence" — define la plantilla visual del menú público
     title: str = "BUFFET"
@@ -59,6 +66,7 @@ class Theme(BaseModel):
     backgroundImage: Optional[str] = None
     banner: Optional[str] = None
     decorativeImage: Optional[str] = None
+    kitchenGallery: Optional[List[GalleryPhoto]] = None
 
 
 class BuffetCreate(BaseModel):
@@ -78,6 +86,7 @@ class DuplicateRequest(BaseModel):
 
 class DrinksUpdate(BaseModel):
     categories: List[Category]
+    gallery: Optional[List[GalleryPhoto]] = None
 
 
 def now_iso():
@@ -85,6 +94,11 @@ def now_iso():
 
 
 def with_id(doc):
+    # Los buffets anteriores conservan el nombre nocturno hasta su próxima edición.
+    for category in doc.get("categories", []):
+        if category.get("name", "").strip().casefold() == "snacks nocturnos a la carta":
+            category["name"] = "SNACKS A LA CARTA"
+            category["short"] = "Snacks a la carta"
     doc["id"] = doc.pop("_id")
     return doc
 
@@ -118,16 +132,22 @@ async def public_menu():
     buffet = with_id(buffet)
     buffet["categories"] = only_visible(buffet.get("categories", []))
     drink_cats = only_visible(drinks.get("categories", [])) if drinks else []
-    return {"buffet": buffet, "drinks": drink_cats}
+    theme = buffet.get("theme") or {}
+    if theme.get("kitchenGallery") is not None:
+        theme["kitchenGallery"] = [p for p in theme["kitchenGallery"] if not p.get("hidden")]
+    result = {"buffet": buffet, "drinks": drink_cats}
+    if drinks and "gallery" in drinks:
+        result["drinkGallery"] = [p for p in drinks["gallery"] if not p.get("hidden")]
+    return result
 
 
-@api_router.get("/buffets")
+@private.get("/buffets")
 async def list_buffets():
     docs = await db.buffets.find({}, {"categories": 0}).sort("createdAt", 1).to_list(200)
     return [with_id(d) for d in docs]
 
 
-@api_router.post("/buffets", status_code=201)
+@private.post("/buffets", status_code=201)
 async def create_buffet(payload: BuffetCreate):
     categories = []
     theme = Theme().model_dump()
@@ -154,7 +174,7 @@ async def create_buffet(payload: BuffetCreate):
     return with_id(doc)
 
 
-@api_router.get("/buffets/{buffet_id}")
+@private.get("/buffets/{buffet_id}")
 async def get_buffet(buffet_id: str):
     doc = await db.buffets.find_one({"_id": buffet_id})
     if not doc:
@@ -162,7 +182,7 @@ async def get_buffet(buffet_id: str):
     return with_id(doc)
 
 
-@api_router.put("/buffets/{buffet_id}")
+@private.put("/buffets/{buffet_id}")
 async def update_buffet(buffet_id: str, payload: BuffetUpdate):
     result = await db.buffets.update_one(
         {"_id": buffet_id},
@@ -179,7 +199,7 @@ async def update_buffet(buffet_id: str, payload: BuffetUpdate):
     return with_id(doc)
 
 
-@api_router.post("/buffets/{buffet_id}/duplicate", status_code=201)
+@private.post("/buffets/{buffet_id}/duplicate", status_code=201)
 async def duplicate_buffet(buffet_id: str, payload: DuplicateRequest):
     source = await db.buffets.find_one({"_id": buffet_id})
     if not source:
@@ -200,7 +220,7 @@ async def duplicate_buffet(buffet_id: str, payload: DuplicateRequest):
     return with_id(doc)
 
 
-@api_router.post("/buffets/{buffet_id}/activate")
+@private.post("/buffets/{buffet_id}/activate")
 async def activate_buffet(buffet_id: str):
     # Solo un buffet activo: todos pasan a INACTIVO (sin borrarse) y luego se activa el elegido.
     result = await db.buffets.update_one(
@@ -212,26 +232,29 @@ async def activate_buffet(buffet_id: str):
     return {"ok": True, "active": buffet_id}
 
 
-@api_router.post("/buffets/{buffet_id}/deactivate")
+@private.post("/buffets/{buffet_id}/deactivate")
 async def deactivate_buffet(buffet_id: str):
     await db.buffets.update_one({"_id": buffet_id}, {"$set": {"active": False, "updatedAt": now_iso()}})
     return {"ok": True}
 
 
-@api_router.get("/drinks")
+@private.get("/drinks")
 async def get_drinks():
     doc = await db.drinks.find_one({"_id": "global"})
     if not doc:
         raise HTTPException(status_code=404, detail="Catálogo de bebidas no encontrado")
-    return {"id": "global", "categories": doc.get("categories", [])}
+    return {"id": "global", "categories": doc.get("categories", []), "gallery": doc.get("gallery")}
 
 
-@api_router.put("/drinks")
+@private.put("/drinks")
 async def update_drinks(payload: DrinksUpdate):
     # Catálogo global: las bebidas existen una sola vez y se comparten entre todos los buffets.
+    changes = {"categories": [c.model_dump() for c in payload.categories], "updatedAt": now_iso()}
+    if payload.gallery is not None:
+        changes["gallery"] = [photo.model_dump() for photo in payload.gallery]
     await db.drinks.update_one(
         {"_id": "global"},
-        {"$set": {"categories": [c.model_dump() for c in payload.categories], "updatedAt": now_iso()}},
+        {"$set": changes},
         upsert=True,
     )
     return {"ok": True}
@@ -240,7 +263,7 @@ async def update_drinks(payload: DrinksUpdate):
 ALLOWED_IMAGE_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 
-@api_router.post("/upload")
+@private.post("/upload")
 async def upload_image(file: UploadFile = File(...)):
     ext = ALLOWED_IMAGE_TYPES.get(file.content_type)
     if not ext:
@@ -264,13 +287,7 @@ async def seed_database():
 app.include_router(api_router)
 app.mount("/api/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_credentials=True,
-    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app.include_router(private)
 
 logging.basicConfig(
     level=logging.INFO,

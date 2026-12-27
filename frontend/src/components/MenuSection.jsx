@@ -10,7 +10,8 @@ const itemVariants = {
   }),
 };
 
-const MenuSection = ({ category }) => {
+const MenuSection = ({ category, standalone = false }) => {
+  const Heading = standalone ? "h1" : "h2";
   return (
     <motion.section
       id={category.id}
@@ -23,9 +24,9 @@ const MenuSection = ({ category }) => {
       className="scroll-mt-24 break-inside-avoid rounded-2xl border border-blue-900/10 bg-white p-6 shadow-[0_10px_36px_-22px_rgba(18,62,133,0.35)] md:p-8"
     >
       <div className="mb-5 flex flex-wrap items-end gap-x-4 gap-y-1">
-        <h2 className="font-display text-azul text-xl leading-none tracking-wide md:text-2xl">
+        <Heading className="font-display text-azul text-xl leading-none tracking-wide md:text-2xl">
           {category.name}
-        </h2>
+        </Heading>
         {category.time && (
           <span
             data-testid={`tiempo-${category.id}`}
@@ -40,8 +41,8 @@ const MenuSection = ({ category }) => {
       <ul className="space-y-2.5">
         {category.products.map((product, i) => (
           <motion.li
-            key={product.name}
-            custom={i}
+            key={product.name + i}
+            custom={standalone ? i % 5 : i}
             variants={itemVariants}
             initial="hidden"
             whileInView="visible"

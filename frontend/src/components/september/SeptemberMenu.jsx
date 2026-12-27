@@ -1,3 +1,5 @@
+import Copyright from "../Copyright";
+import PhotoBreak from "../PhotoBreak";
 import { motion } from "framer-motion";
 import SeptHero from "./SeptHero";
 import { Flame } from "../Decor";
@@ -32,7 +34,8 @@ const SeptNav = ({ categories, activeId, onSelect }) => (
         return (
           <motion.button
             key={cat.id}
-            whileTap={{ scale: 0.94 }}
+            aria-current={active ? "location" : undefined}
+              whileTap={{ scale: 0.94 }}
             onClick={() => onSelect(cat.id)}
             data-testid={`nav-cat-${cat.id}`}
             className={`font-menu shrink-0 rounded-full border px-4 py-2 text-[13px] font-semibold uppercase tracking-wider transition-colors duration-300 ${
@@ -102,34 +105,7 @@ const SeptSection = ({ category, eyebrow, accent }) => (
   </motion.section>
 );
 
-const SeptPhotos = ({ photos, testId }) => (
-  <div data-testid={testId} className="my-12 flex flex-wrap items-center justify-center gap-6 md:gap-10">
-    {photos.map((photo, i) => (
-      <motion.figure
-        key={photo.src}
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-40px" }}
-        transition={{ duration: 0.6, delay: i * 0.12, ease: "easeOut" }}
-        className={i % 2 === 1 ? "md:translate-y-5" : ""}
-      >
-        <div className="group overflow-hidden rounded-2xl shadow-[0_20px_50px_-20px_rgba(0,0,0,0.85)] ring-1 ring-[#c9a227]/35">
-          <img
-            src={photo.src}
-            alt={photo.alt}
-            loading="lazy"
-            className="h-44 w-44 object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05] md:h-56 md:w-56"
-          />
-        </div>
-        <figcaption className="font-menu mt-3 text-center text-[11px] font-semibold uppercase tracking-[0.3em] text-[#c9a227]/80">
-          {photo.alt}
-        </figcaption>
-      </motion.figure>
-    ))}
-  </div>
-);
-
-const SeptemberMenu = ({ buffet, categories, activeId, onSelect }) => {
+const SeptemberMenu = ({ buffet, photos, categories, activeId, onSelect, children }) => {
   const theme = buffet.theme || {};
   const tiempos = categories.filter((c) => c.group === "cocina");
   const bebidas = categories.filter((c) => c.group === "bebidas");
@@ -144,6 +120,7 @@ const SeptemberMenu = ({ buffet, categories, activeId, onSelect }) => {
         title={theme.title}
         subtitle={theme.subtitle}
       />
+      {children}
       <SeptNav categories={categories} activeId={activeId} onSelect={onSelect} />
 
       <main className="relative mx-auto max-w-5xl px-4 pb-24 pt-14 md:px-8">
@@ -164,13 +141,7 @@ const SeptemberMenu = ({ buffet, categories, activeId, onSelect }) => {
           })}
         </div>
 
-        <SeptPhotos
-          testId="fotos-festin"
-          photos={[
-            { src: "/images/foto-camarones.jpg", alt: "Del mar" },
-            { src: "/images/foto-pescado.jpg", alt: "A la brasa" },
-          ]}
-        />
+        <PhotoBreak dark testId="fotos-festin" caption="cocina" photos={photos.cocina} />
 
         {drinksAll.length > 0 && (
           <>
@@ -184,18 +155,12 @@ const SeptemberMenu = ({ buffet, categories, activeId, onSelect }) => {
               </h2>
               <TricolorBar className="mx-auto mt-4 w-44" />
             </div>
-            <div className="gap-6 [column-fill:_balance] md:columns-2 [&>section]:mb-6">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
               {drinksAll.map((cat, i) => (
                 <SeptSection key={cat.id} category={cat} eyebrow={null} accent={ACCENTS[i % ACCENTS.length]} />
               ))}
             </div>
-            <SeptPhotos
-              testId="fotos-brindis"
-              photos={[
-                { src: "/images/foto-michelada.jpg", alt: "Michelada" },
-                { src: "/images/foto-cerveza.jpg", alt: "Cerveza" },
-              ]}
-            />
+            <PhotoBreak dark testId="fotos-brindis" caption="bebidas" photos={photos.bebidas} drinks />
           </>
         )}
       </main>
@@ -210,6 +175,7 @@ const SeptemberMenu = ({ buffet, categories, activeId, onSelect }) => {
         <p className="font-menu mt-1 text-xs font-semibold uppercase tracking-[0.3em] text-[#c9a227]">
           {buffet.name}
         </p>
+        <Copyright dark />
       </footer>
     </div>
   );

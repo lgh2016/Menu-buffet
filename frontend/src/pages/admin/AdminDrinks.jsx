@@ -1,3 +1,4 @@
+import { defaultDrinkPhotos } from "@/lib/menuPhotos";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
@@ -8,7 +9,7 @@ const AdminDrinks = () => {
   const [doc, setDoc] = useState(null);
 
   useEffect(() => {
-    api.get("/drinks").then((r) => setDoc(r.data)).catch(() => toast.error("No se pudo cargar el catálogo"));
+    api.get("/drinks").then((r) => setDoc({ ...r.data, gallery: r.data.gallery ?? defaultDrinkPhotos })).catch(() => toast.error("No se pudo cargar el catálogo"));
   }, []);
 
   return (
@@ -22,7 +23,7 @@ const AdminDrinks = () => {
           subtitle="Estas bebidas se comparten en todos los buffets: un cambio aquí se refleja en el menú activo sin importar la temporada."
           onSave={async (d) => {
             try {
-              await api.put("/drinks", { categories: d.categories });
+              await api.put("/drinks", { categories: d.categories, gallery: d.gallery });
               toast.success("Catálogo de bebidas guardado");
             } catch {
               toast.error("No se pudo guardar");
