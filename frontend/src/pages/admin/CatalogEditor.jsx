@@ -358,7 +358,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
               </button>}
             </header>
             {!members.length && <p className="p-4 text-sm text-gray-500">Sin categorías en esta sección.</p>}
-            {members.map(({ cat, index: ci, rows, categoryMatch }, position) => {
+            {members.map(({ cat, index: ci, rows, categoryMatch, previousMatch }, position) => {
               const reorder = (step) => {
                 const other = members[position + step]?.index;
                 if (other !== undefined) setCats(moveIn(cats, ci, other - ci));
@@ -372,6 +372,9 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
                     </span>
                     {cat.short?.trim() && cat.short.trim().toLowerCase() !== cat.name.trim().toLowerCase() && (
                       <span className="ml-2 inline-block text-sm text-slate-600">En el menú · <strong>{cat.short}</strong></span>
+                    )}
+                    {previousMatch && (
+                      <span className="ml-2 inline-block text-sm text-slate-600">Etiqueta anterior · <strong>{previousMatch}</strong></span>
                     )}
                     {cat.hidden && <span className="ml-2 text-sm text-amber-800">Oculta</span>}
                   </summary>
