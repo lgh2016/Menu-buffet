@@ -1,4 +1,5 @@
 import useCategoryScroll from "@/hooks/useCategoryScroll";
+import "@/restaurant.css";
 import { defaultDrinkPhotos, defaultKitchenPhotos } from "@/lib/menuPhotos";
 import Copyright from "@/components/Copyright";
 import { useSearchParams } from "react-router-dom";
@@ -11,7 +12,6 @@ import Hero from "@/components/Hero";
 import CategoryNav from "@/components/CategoryNav";
 import MenuSection from "@/components/MenuSection";
 import PhotoBreak from "@/components/PhotoBreak";
-import { CitrusSlice } from "@/components/Decor";
 import SeptemberMenu from "@/components/september/SeptemberMenu";
 
 const GROUPS = [
@@ -26,16 +26,6 @@ const PHOTO_BREAKS = {
     { src: "/images/foto-postre.jpg", alt: "Crepas flambeadas" },
   ],
 };
-
-const MARQUEE_ITEMS = [
-  "MARISCOS FRESCOS",
-  "CORTES A LA BRASA",
-  "MICHELADAS",
-  "BUFFET MAR Y TIERRA",
-  "MOJARRAS",
-  "CAMARONES",
-  "POSTRES",
-];
 
 const darken = (hex) => {
   const n = (hex || "").replace("#", "");
@@ -169,7 +159,7 @@ const MenuPage = () => {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="restaurant-menu min-h-screen">
       <Hero
         onEnter={() => categories.length && scrollTo(categories[0].id)}
         title={theme.title}
@@ -182,23 +172,9 @@ const MenuPage = () => {
         <img src={theme.banner} alt={data.buffet.name} className="max-h-40 w-full object-cover" />
       )}
 
-      <div className="bg-azul overflow-hidden py-2.5" aria-hidden="true">
-        <div className="marquee-track flex w-max items-center gap-8">
-          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, i) => (
-            <span key={i} className="font-menu flex items-center gap-8 text-xs font-semibold uppercase tracking-[0.3em] text-white/85">
-              {item}
-              <span className="text-white/40">✦</span>
-            </span>
-          ))}
-        </div>
-      </div>
-
       <CategoryNav categories={categories} activeId={activeId} onSelect={scrollTo}>{choices}</CategoryNav>
 
       <main className="relative mx-auto max-w-5xl px-4 pb-24 pt-12 md:px-8">
-        <CitrusSlice className="text-azul pointer-events-none absolute -right-10 top-40 h-40 w-40 opacity-[0.07]" />
-        <CitrusSlice className="text-azul pointer-events-none absolute -left-12 top-[55%] h-48 w-48 opacity-[0.06]" />
-
         {GROUPS.map((group) => {
           const cats = categories.filter((c) => c.group === group.id);
           if (!cats.length) return null;
@@ -208,7 +184,7 @@ const MenuPage = () => {
                 <span className="font-menu text-naranja text-xs font-bold uppercase tracking-[0.4em]">
                   {group.label}
                 </span>
-                <span className="h-px flex-1 bg-blue-900/15" />
+                <span className="h-px flex-1 bg-current opacity-20" />
               </div>
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {cats.map((cat) => (
@@ -225,7 +201,7 @@ const MenuPage = () => {
         })}
       </main>
 
-      <footer className="border-t border-blue-900/10 py-10 text-center">
+      <footer className="border-t border-stone-300 py-10 text-center">
         <img
           src="/images/logo-oficial.jpeg"
           alt="Los Andariegos"

@@ -30,7 +30,7 @@ export function MenuChoices({ menus, open }) {
 
 export function SeparateMenu({ sections, back }) {
   return (
-    <div className="min-h-screen">
+    <div className="restaurant-menu min-h-screen">
       <header className="sticky top-0 z-40 border-b border-black/10 bg-white shadow-sm">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
           <button onClick={back} className="font-menu bg-azul inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-wide text-white">

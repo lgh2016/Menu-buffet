@@ -1,0 +1,124 @@
+.restaurant-menu {
+  --ivory: color-mix(in srgb, #fff9ed 80%, var(--papel));
+  --ink: color-mix(in srgb, var(--azul) 55%, #63452d);
+  --copper: color-mix(in srgb, var(--naranja) 38%, #714326);
+  --hairline: color-mix(in srgb, var(--copper) 24%, transparent);
+  --serif: "Cormorant Garamond", Georgia, serif;
+  font-family: "DM Sans", Arial, sans-serif;
+  background: var(--ivory);
+  color: var(--ink);
+}
+.restaurant-menu .font-display { font-family: var(--serif); font-weight: 600; }
+.restaurant-menu .font-menu { font-family: inherit; }
+.restaurant-menu .text-azul { color: var(--ink); }
+.restaurant-menu .bg-azul { background: var(--ink); }
+.restaurant-menu .text-naranja { color: var(--copper); }
+.restaurant-cover {
+  min-height: 100svh;
+  padding: clamp(24px, 5vw, 80px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  background: radial-gradient(ellipse at 30% 42%, #fffdf8, transparent 65%),
+              linear-gradient(120deg, var(--ivory), #eee1cc);
+  border-bottom: 1px solid var(--hairline);
+}
+.cover-landscape {
+  grid-area: 1 / 2;
+  height: clamp(460px, 80svh, 860px);
+  max-width: 650px;
+  width: 100%;
+  justify-self: center;
+  border-radius: 50% 50% 3px 3px / 42% 42% 3px 3px;
+  position: relative;
+  padding: 8px;
+  border: 1px solid #b68b58;
+}
+.cover-landscape img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 52% center;
+  border-radius: inherit;
+  filter: saturate(.62) sepia(.14);
+}
+.cover-copy { grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding-right: 4vw; }
+.cover-seal {
+  width: clamp(122px, 21svh, 200px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 5px var(--ivory), 0 0 0 6px #bf9767, 0 12px 30px #5438191c;
+}
+.cover-label {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: clamp(28px, 5svh, 60px) 0 10px;
+  color: var(--copper);
+  text-transform: uppercase;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .29em;
+}
+.cover-label::before, .cover-label::after { content: ""; width: 40px; height: 1px; background: #b58c5b; }
+.cover-copy h1 {
+  font: 600 clamp(58px, 7.7vw, 124px)/1 var(--serif);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  letter-spacing: .025em;
+}
+.cover-subtitle {
+  color: var(--copper);
+  font: 600 clamp(22px, 2.65vw, 44px)/1.3 var(--serif);
+  letter-spacing: .18em;
+  padding-left: .18em;
+}
+.cover-copy button {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  padding: 17px 31px;
+  margin-top: clamp(28px, 5svh, 64px);
+  background: var(--ink);
+  color: #fffaf0;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: .16em;
+  font-weight: 600;
+  transition: background-color .2s;
+}
+.cover-copy button:hover { background: var(--copper); }
+.restaurant-menu nav {
+  background: color-mix(in srgb, var(--ivory) 96%, transparent);
+  border-color: var(--hairline);
+}
+.restaurant-menu nav button { font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+.restaurant-menu nav [role="group"] button { border-radius: 5px; background: transparent; border-color: var(--hairline); }
+.restaurant-menu nav [role="group"] button:hover { background: #fffdf9; }
+.restaurant-menu nav button:not([aria-current]) { border-color: var(--hairline); }
+.restaurant-menu nav button[aria-current] { box-shadow: none; }
+.restaurant-menu .dish-list {
+  background: #fffdf8;
+  padding: clamp(18px, 3vw, 32px);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+}
+.dish-list > div { padding-bottom: 16px; border-bottom: 1px solid var(--hairline); }
+.restaurant-menu .dish-list .font-display { color: var(--copper); font-size: clamp(24px, 2.35vw, 32px); line-height: 1.08; }
+.dish-time { color: var(--copper); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .06em; }
+.restaurant-menu .dish-list li .font-menu { font-size: 14px; color: var(--ink); font-weight: 500; letter-spacing: .015em; line-height: 1.55; }
+.restaurant-menu .dish-list li .font-menu:last-child:not(:first-child) { font-weight: 700; color: var(--copper); }
+@media (max-width: 760px) {
+  .restaurant-cover { display: flex; flex-direction: column; justify-content: center; padding: 28px 20px 38px; }
+  .cover-landscape { width: min(100%, 430px); height: clamp(195px, 39svh, 420px); padding: 5px; }
+  .cover-landscape img { object-position: center 37%; }
+  .cover-copy { position: relative; margin-top: -50px; padding: 0; }
+  .cover-seal { width: clamp(94px, 13svh, 124px); }
+  .cover-label { margin: 26px 0 8px; font-size: 10px; }
+  .cover-copy h1 { font-size: clamp(52px, 16vw, 78px); }
+  .cover-subtitle { font-size: clamp(20px, 5.5vw, 28px); }
+  .cover-copy button { margin-top: 26px; }
+  .restaurant-menu nav [role="group"] button { font-size: 11px; letter-spacing: .01em; }
+}
