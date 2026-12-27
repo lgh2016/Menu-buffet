@@ -1,5 +1,9 @@
 import os
 import uuid
+import re
+import shutil
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import Header
 import logging
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,6 +59,10 @@ class GalleryPhoto(BaseModel):
     hidden: bool = False
 
 
+class DrinkVideo(GalleryPhoto):
+    src: str = Field(pattern=r"^/api/uploads/[0-9a-f]{32}\.mp4$")
+
+
 class Theme(BaseModel):
     template: str = "classic"  # "classic" | "mexican-independence" — define la plantilla visual del menú público
     title: str = "BUFFET"
@@ -86,7 +94,7 @@ class DuplicateRequest(BaseModel):
 
 class DrinksUpdate(BaseModel):
     categories: List[Category]
-    gallery: Optional[List[GalleryPhoto]] = None
+    gallery: Optional[List[GalleryPhoto | DrinkVideo]] = None
 
 
 def now_iso():
@@ -271,6 +279,76 @@ async def upload_image(file: UploadFile = File(...)):
     filename = f"{uuid.uuid4().hex}{ext}"
     (UPLOAD_DIR / filename).write_bytes(await file.read())
     return {"url": f"/api/uploads/{filename}"}
+
+
+MAX_VIDEO = 25 * 1024 * 1024
+
+
+@private.post("/upload-video")
+def upload_video(file: UploadFile = File(...)):
+    if file.size is None or file.size > MAX_VIDEO:
+        raise HTTPException(413, "El video supera los 25 MB")
+    stream = file.file
+    if file.content_type != "video/mp4" or stream.read(8)[4:] != b"ftyp":
+        raise HTTPException(400, "Selecciona un video MP4")
+    # Walk top-level MP4 boxes, skipping the payload without loading it into RAM.
+    offset = 0
+    tracks = frames = False
+    while offset + 8 <= file.size:
+        stream.seek(offset)
+        size = int.from_bytes(stream.read(4), "big") or file.size - offset
+        kind = stream.read(4)
+        if size == 1:
+            size = int.from_bytes(stream.read(8), "big")
+        if size < 8 or offset + size > file.size:
+            break
+        if kind == b"moov":
+            metadata = stream.read(min(size - 8, 2 * 1024 * 1024))
+            tracks = b"vide" in metadata and b"avc1" in metadata
+        if kind == b"mdat" and size > 8:
+            frames = True
+        offset += size
+    if offset != file.size or not (tracks and frames):
+        raise HTTPException(400, "Usa un MP4 válido con video H.264")
+    path = UPLOAD_DIR / f"{uuid.uuid4().hex}.mp4"
+    stream.seek(0)
+    with path.open("xb") as destination:
+        shutil.copyfileobj(stream, destination)
+    return {"url": f"/api/uploads/{path.name}"}
+
+
+# Starlette 0.37 StaticFiles lacks byte ranges, required by mobile video players.
+@api_router.get("/uploads/{name}.mp4")
+def play_video(name: str, range_header: Optional[str] = Header(None, alias="Range")):
+    if not re.fullmatch("[0-9a-f]{32}", name):
+        raise HTTPException(404)
+    path = UPLOAD_DIR / f"{name}.mp4"
+    if not path.is_file():
+        raise HTTPException(404)
+    total = path.stat().st_size
+    headers = {"Accept-Ranges": "bytes", "X-Content-Type-Options": "nosniff"}
+    match = re.fullmatch(r"bytes=([0-9]{0,16})-([0-9]{0,16})", range_header or "")
+    if not match or not any(match.groups()):
+        return FileResponse(path, media_type="video/mp4", headers=headers)
+    left, right = match.groups()
+    start = int(left) if left else max(0, total - int(right))
+    end = min(total - 1, int(right)) if left and right else total - 1
+    if start > end:
+        raise HTTPException(416, headers={"Content-Range": f"bytes */{total}"})
+
+    def chunks():
+        remaining = end - start + 1
+        with path.open("rb") as stream:
+            stream.seek(start)
+            while remaining:
+                block = stream.read(min(remaining, 65536))
+                if not block:
+                    break
+                remaining -= len(block)
+                yield block
+
+    headers.update({"Content-Range": f"bytes {start}-{end}/{total}", "Content-Length": str(end - start + 1)})
+    return StreamingResponse(chunks(), status_code=206, media_type="video/mp4", headers=headers)
 
 
 @app.on_event("startup")

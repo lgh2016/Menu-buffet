@@ -158,7 +158,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
 
   const save = async () => {
     if ((data.gallery ?? data.theme?.kitchenGallery)?.some(photo => !photo.alt.trim())) {
-      toast.error("Escribe el nombre de cada foto de la galería");
+      toast.error("Escribe el nombre de cada elemento de la galería");
       return;
     }
     for (const cat of cats) {
@@ -536,7 +536,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
             disabled={saving || uploading}
             className="inline-flex items-center gap-2 rounded-full bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50"
           >
-            <Save className="h-4 w-4" /> {uploading ? "Subiendo fotos..." : saving ? "Guardando..." : "Guardar cambios"}
+            <Save className="h-4 w-4" /> {uploading ? "Subiendo archivos..." : saving ? "Guardando..." : "Guardar cambios"}
           </button>
         </div>
       </div>
