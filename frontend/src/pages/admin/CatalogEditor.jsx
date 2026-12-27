@@ -220,7 +220,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
             type="text"
             role="searchbox"
             aria-label="Buscar en el catálogo"
-            placeholder={groupOptions ? "Buscar platillo o categoría…" : "Buscar bebida o categoría…"}
+            placeholder={groupOptions ? "Buscar platillo, categoría o etiqueta…" : "Buscar bebida, categoría o etiqueta…"}
             className="min-w-0 flex-1 bg-transparent py-3 text-base text-gray-900 outline-none"
             value={query}
             onChange={e => changeSearch(e.target.value)}
@@ -358,7 +358,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
               </button>}
             </header>
             {!members.length && <p className="p-4 text-sm text-gray-500">Sin categorías en esta sección.</p>}
-            {members.map(({ cat, index: ci, rows }, position) => {
+            {members.map(({ cat, index: ci, rows, categoryMatch }, position) => {
               const reorder = (step) => {
                 const other = members[position + step]?.index;
                 if (other !== undefined) setCats(moveIn(cats, ci, other - ci));
@@ -370,53 +370,60 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
                     <span className="ml-3 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-900">
                       {rows.length} {groupOptions ? "platillo" : "producto"}{rows.length !== 1 && "s"}
                     </span>
+                    {cat.short?.trim() && cat.short.trim().toLowerCase() !== cat.name.trim().toLowerCase() && (
+                      <span className="ml-2 inline-block text-sm text-slate-600">En el menú · <strong>{cat.short}</strong></span>
+                    )}
                     {cat.hidden && <span className="ml-2 text-sm text-amber-800">Oculta</span>}
                   </summary>
                   <div className="p-4">
-                    {!searching && <div className="grid gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3 sm:grid-cols-2">
-                      <label className="text-sm font-medium">Sección
+                    {(!searching || categoryMatch) && <div className="grid gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3 sm:grid-cols-2">
+                      {!searching && <label className="text-sm font-medium">Sección
                         <select className={inputCls} value={cat.group} onChange={e => {
                           pendingFocus.current = `name-${cat.id}`;
                           patchCat(ci, { group: e.target.value });
                         }}>
                           {sections.map(key => <option key={key} value={key}>{sectionNames[key] || key}</option>)}
                         </select>
-                      </label>
+                      </label>}
                       <label className="text-sm font-medium">Nombre de categoría
                         <input id={`name-${cat.id}`} data-testid={`cat-nombre-${cat.id}`} className={inputCls}
+                          onFocus={() => { if (searching) setEditing(`category-${cat.id}`); }}
                           value={cat.name} onChange={e => patchCat(ci, { name: e.target.value })} />
                       </label>
-                      <label className="text-sm font-medium">Etiqueta corta
+                      <label className="text-sm font-medium">Etiqueta corta del menú
                         <input className={inputCls} placeholder={cat.name} value={cat.short || ""}
+                          onFocus={() => { if (searching) setEditing(`category-${cat.id}`); }}
                           onChange={e => patchCat(ci, { short: e.target.value })} />
                       </label>
-                      <label className="text-sm font-medium">Tiempo de preparación
-                        <input className={inputCls} placeholder="Ej. 5 a 10 min" value={cat.time || ""}
-                          onChange={e => patchCat(ci, { time: e.target.value })} />
-                      </label>
-                      <label className="text-sm font-medium">Precio único
-                        <input className={inputCls} placeholder="Opcional" value={cat.sharedPrice || ""}
-                          onChange={e => patchCat(ci, { sharedPrice: e.target.value })} />
-                      </label>
-                      <div className="ml-auto flex items-center gap-1.5">
-                        <button data-testid={`cat-toggle-${cat.id}`} className={smallBtn} onClick={() => patchCat(ci, { hidden: !cat.hidden })}>
-                          {cat.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                          {cat.hidden ? "Oculta" : "Visible"}
-                        </button>
-                        <button className={smallBtn} title="Subir categoría" disabled={!position} onClick={() => reorder(-1)}>
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button className={smallBtn} title="Bajar categoría" disabled={position === members.length - 1} onClick={() => reorder(1)}>
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          data-testid={`cat-eliminar-${cat.id}`}
-                          className={`${smallBtn} text-red-600 hover:bg-red-50`}
-                          title="Eliminar categoría" onClick={() => { if (!cat.products.length || window.confirm(`¿Eliminar ${cat.name} y sus ${cat.products.length} productos?`)) setCats(cats.filter((_, idx) => idx !== ci)); }}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
+                      {!searching && (<>
+                        <label className="text-sm font-medium">Tiempo de preparación
+                          <input className={inputCls} placeholder="Ej. 5 a 10 min" value={cat.time || ""}
+                            onChange={e => patchCat(ci, { time: e.target.value })} />
+                        </label>
+                        <label className="text-sm font-medium">Precio único
+                          <input className={inputCls} placeholder="Opcional" value={cat.sharedPrice || ""}
+                            onChange={e => patchCat(ci, { sharedPrice: e.target.value })} />
+                        </label>
+                        <div className="ml-auto flex items-center gap-1.5">
+                          <button data-testid={`cat-toggle-${cat.id}`} className={smallBtn} onClick={() => patchCat(ci, { hidden: !cat.hidden })}>
+                            {cat.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                            {cat.hidden ? "Oculta" : "Visible"}
+                          </button>
+                          <button className={smallBtn} title="Subir categoría" disabled={!position} onClick={() => reorder(-1)}>
+                            <ArrowUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button className={smallBtn} title="Bajar categoría" disabled={position === members.length - 1} onClick={() => reorder(1)}>
+                            <ArrowDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            data-testid={`cat-eliminar-${cat.id}`}
+                            className={`${smallBtn} text-red-600 hover:bg-red-50`}
+                            title="Eliminar categoría" onClick={() => { if (!cat.products.length || window.confirm(`¿Eliminar ${cat.name} y sus ${cat.products.length} productos?`)) setCats(cats.filter((_, idx) => idx !== ci)); }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </>)}
                     </div>}
 
                     <div className="mt-4 space-y-3">

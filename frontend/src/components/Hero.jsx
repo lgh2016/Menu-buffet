@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CitrusSlice, Flame, ShrimpMark } from "./Decor";
+import { Prawn, Flame, GrillSwords } from "./Decor";
 
 const lineReveal = {
   hidden: { y: "110%" },
@@ -23,17 +23,15 @@ const Hero = ({ onEnter, title = "BUFFET", subtitle = "MAR Y TIERRA", background
           className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[0.12]"
         />
       )}
-      <CitrusSlice className="text-azul pointer-events-none absolute -left-16 -top-16 h-52 w-52 opacity-[0.14]" />
-      <CitrusSlice className="text-azul pointer-events-none absolute -bottom-20 -right-14 h-64 w-64 opacity-[0.12]" />
-      {decorativeImage ? (
+      <Prawn className="text-azul pointer-events-none absolute left-1 top-1 w-[clamp(96px,19vw,235px)] -rotate-12 opacity-[0.12] md:left-4 md:top-3" />
+      <GrillSwords className="text-azul pointer-events-none absolute bottom-0 right-0 w-[clamp(108px,20vw,250px)] opacity-[0.12] md:bottom-2 md:right-4" />
+      {decorativeImage && (
         <img
           src={decorativeImage}
           alt=""
           aria-hidden="true"
           className="pointer-events-none absolute right-6 top-10 h-16 opacity-70 md:right-16 md:top-16"
         />
-      ) : (
-        <ShrimpMark className="text-naranja pointer-events-none absolute right-6 top-10 h-14 w-14 opacity-25 md:right-16 md:top-16" />
       )}
 
       <motion.div

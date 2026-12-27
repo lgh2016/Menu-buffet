@@ -12,7 +12,7 @@ import Hero from "@/components/Hero";
 import CategoryNav from "@/components/CategoryNav";
 import MenuSection from "@/components/MenuSection";
 import PhotoBreak from "@/components/PhotoBreak";
-import { CitrusSlice } from "@/components/Decor";
+import { Prawn, GrillSwords } from "@/components/Decor";
 import SeptemberMenu from "@/components/september/SeptemberMenu";
 
 const GROUPS = [
@@ -202,8 +202,8 @@ const MenuPage = () => {
       <CategoryNav categories={categories} activeId={activeId} onSelect={scrollTo}>{choices}</CategoryNav>
 
       <main className="relative mx-auto max-w-5xl px-4 pb-24 pt-12 md:px-8">
-        <CitrusSlice className="text-azul pointer-events-none absolute -right-10 top-40 h-40 w-40 opacity-[0.07]" />
-        <CitrusSlice className="text-azul pointer-events-none absolute -left-12 top-[55%] h-48 w-48 opacity-[0.06]" />
+        <Prawn className="text-azul pointer-events-none absolute right-0 top-40 hidden w-40 opacity-[0.07] xl:block xl:translate-x-1/2" />
+        <GrillSwords className="text-azul pointer-events-none absolute left-0 top-[55%] hidden w-44 opacity-[0.07] xl:block xl:-translate-x-1/2" />
 
         {GROUPS.map((group) => {
           const cats = categories.filter((c) => c.group === group.id);
