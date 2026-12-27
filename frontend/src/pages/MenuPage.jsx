@@ -1,9 +1,10 @@
+import { buffetSection } from "@/lib/menuSections";
 import useCategoryScroll from "@/hooks/useCategoryScroll";
 import "@/restaurant.css";
 import { defaultDrinkPhotos, defaultKitchenPhotos } from "@/lib/menuPhotos";
 import Copyright from "@/components/Copyright";
 import { useSearchParams } from "react-router-dom";
-import { MenuChoices, SeparateMenu, menuType } from "@/components/SeparateMenu";
+import { MenuChoices, SeparateMenu } from "@/components/SeparateMenu";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { api, assetUrl } from "@/lib/api";
@@ -58,14 +59,19 @@ const MenuPage = () => {
   const menus = useMemo(() => {
     const groups = { buffet: [], carta: [], snacks: [] };
     if (!data) return groups;
-    const buffetCats = data.buffet.categories || [];
+    const buffetCats = [];
+    for (const category of data.buffet.categories || []) {
+      const section = buffetSection(category);
+      if (section === "carta" || section === "snacks") groups[section].push(category);
+      else buffetCats.push(category);
+    }
     const drinkCats = data.drinks || [];
     const byGroup = (g) =>
       g === "dulce"
         ? [...drinkCats.filter((c) => c.group === g), ...buffetCats.filter((c) => c.group === g)]
         : [...buffetCats.filter((c) => c.group === g), ...drinkCats.filter((c) => c.group === g)];
     for (const category of GROUPS.flatMap(g => byGroup(g.id))) {
-      groups[buffetCats.includes(category) ? menuType(category) : "buffet"].push(category);
+      groups.buffet.push(category);
     }
     return groups;
   }, [data]);
