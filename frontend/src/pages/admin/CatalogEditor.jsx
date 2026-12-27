@@ -1,6 +1,7 @@
+import { buffetSection, sectionNames } from "@/lib/menuSections";
 import { defaultKitchenPhotos } from "@/lib/menuPhotos";
 import GalleryEditor from "./GalleryEditor";
-import { useRef, useState } from "react";
+import { useRef, useState, useLayoutEffect } from "react";
 import { api } from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
@@ -56,7 +57,23 @@ const ImageField = ({ value, onChange, testId }) => {
 };
 
 const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showTheme = false, groupOptions = null }) => {
-  const [data, setData] = useState(doc);
+  const [data, setData] = useState(() => ({
+    ...doc,
+    categories: doc.categories.map(cat => ({
+      ...cat, group: groupOptions ? buffetSection(cat) : cat.group || "bebidas",
+    })),
+  }));
+  const pendingFocus = useRef(null);
+  useLayoutEffect(() => {
+    if (!pendingFocus.current) return;
+    const field = document.getElementById(pendingFocus.current);
+    pendingFocus.current = null;
+    if (!field) return;
+    field.closest("details").open = true;
+    field.focus({ preventScroll: true });
+    field.select();
+    field.scrollIntoView({ block: "center" });
+  }, [data.categories]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const cats = data.categories;
@@ -76,6 +93,7 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
     const target = cats.findIndex((c) => c.id === targetId);
     if (target < 0 || target === ci) return;
     const prod = cats[ci].products[pi];
+    pendingFocus.current = `name-${targetId}-${cats[target].products.length}`;
     setCats(
       cats.map((c, idx) => {
         if (idx === ci) return { ...c, products: c.products.filter((_, p) => p !== pi) };
@@ -85,25 +103,49 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
     );
   };
 
-  const addCategory = () =>
+  const sections = [...new Set([...(groupOptions || ["bebidas", "dulce", "cocina"]), ...cats.map(c => c.group)])];
+  const addProduct = (ci) => {
+    const cat = cats[ci];
+    pendingFocus.current = `name-${cat.id}-${cat.products.length}`;
+    patchCat(ci, { products: [...cat.products, { name: "", hidden: false }] });
+  };
+  const addCategory = (group) => {
+    const id = slugify(`categoria-${cats.length + 1}-${Date.now()}`);
+    pendingFocus.current = `name-${id}`;
     setCats([
       ...cats,
       {
-        id: slugify(`categoria-${cats.length + 1}-${Date.now()}`),
+        id,
         name: "NUEVA CATEGORIA",
         short: "",
         time: null,
         sharedPrice: null,
-        group: groupOptions ? groupOptions[0] : "cocina",
+        group,
         hidden: false,
         products: [],
       },
     ]);
+  };
 
   const save = async () => {
     if ((data.gallery ?? data.theme?.kitchenGallery)?.some(photo => !photo.alt.trim())) {
       toast.error("Escribe el nombre de cada foto de la galería");
       return;
+    }
+    for (const cat of cats) {
+      const empty = cat.products.findIndex(p => !p.name.trim());
+      if (!cat.name.trim() || empty >= 0) {
+        const field = document.getElementById(!cat.name.trim() ? `name-${cat.id}` : `name-${cat.id}-${empty}`);
+        field.closest("details").open = true;
+        field.focus();
+        field.scrollIntoView({ block: "center" });
+        toast.error("Completa los nombres de las categorías y sus productos.");
+        return;
+      }
+      if (groupOptions && buffetSection(cat) !== cat.group) {
+        toast.error(`Elige la sección correspondiente a ${cat.name} o cambia el nombre de la categoría.`);
+        return;
+      }
     }
     setSaving(true);
     try {
@@ -233,168 +275,178 @@ const CatalogEditor = ({ doc, onSave, title, subtitle, showName = false, showThe
         </div>
       )}
 
-      <div className="mt-6 space-y-5">
-        {cats.map((cat, ci) => (
-          <div
-            key={cat.id}
-            data-testid={`editor-cat-${cat.id}`}
-            className={`rounded-xl border border-gray-200 bg-white p-5 ${cat.hidden ? "opacity-60" : ""}`}
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                data-testid={`cat-nombre-${cat.id}`}
-                className={`${inputCls} max-w-xs font-semibold uppercase`}
-                value={cat.name}
-                onChange={(e) => patchCat(ci, { name: e.target.value })}
-              />
-              <input
-                className={`${inputCls} w-28`}
-                aria-label="Etiqueta corta"
-                title="Si dejas la etiqueta corta en blanco, el menú mostrará el nombre de la categoría."
-                placeholder={cat.name?.trim() || "Etiqueta corta"}
-                value={cat.short || ""}
-                onChange={(e) => patchCat(ci, { short: e.target.value })}
-              />
-              <input
-                className={`${inputCls} w-24`}
-                placeholder="Tiempo"
-                value={cat.time || ""}
-                onChange={(e) => patchCat(ci, { time: e.target.value })}
-              />
-              <input
-                className={`${inputCls} w-28`}
-                placeholder="Precio único"
-                value={cat.sharedPrice || ""}
-                onChange={(e) => patchCat(ci, { sharedPrice: e.target.value })}
-              />
-              {groupOptions && (
-                <select
-                  className="rounded-md border border-gray-300 px-2 py-1.5 text-sm"
-                  value={cat.group}
-                  onChange={(e) => patchCat(ci, { group: e.target.value })}
-                >
-                  {groupOptions.map((g) => (
-                    <option key={g} value={g}>
-                      {g === "cocina" ? "De la cocina" : "Para el antojo"}
-                    </option>
-                  ))}
-                </select>
-              )}
-              <div className="ml-auto flex items-center gap-1.5">
-                <button data-testid={`cat-toggle-${cat.id}`} className={smallBtn} onClick={() => patchCat(ci, { hidden: !cat.hidden })}>
-                  {cat.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                  {cat.hidden ? "Oculta" : "Visible"}
-                </button>
-                <button className={smallBtn} onClick={() => setCats(moveIn(cats, ci, -1))}>
-                  <ArrowUp className="h-3.5 w-3.5" />
-                </button>
-                <button className={smallBtn} onClick={() => setCats(moveIn(cats, ci, 1))}>
-                  <ArrowDown className="h-3.5 w-3.5" />
-                </button>
-                <button
-                  data-testid={`cat-eliminar-${cat.id}`}
-                  className={`${smallBtn} text-red-600 hover:bg-red-50`}
-                  onClick={() => setCats(cats.filter((_, idx) => idx !== ci))}
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+      <h2 className="mt-8 text-xl font-semibold text-gray-900">Secciones del menú</h2>
+      <p className="mb-4 text-sm text-gray-600">Abre una categoría para editar sus productos o agregar uno nuevo.</p>
+      {sections.map(group => {
+        const members = cats.map((cat, index) => ({ cat, index })).filter(item => item.cat.group === group);
+        const count = members.reduce((total, { cat }) => total + cat.products.length, 0);
+        const section = sectionNames[group] || group;
+        return (
+          <section key={group} className="mb-6 overflow-hidden rounded-xl border border-gray-200 bg-white">
+            <header className="flex flex-wrap items-center justify-between gap-3 bg-slate-800 px-4 py-4 text-white">
+              <div>
+                <h3 className="text-lg font-semibold">{section}</h3>
+                <p className="text-sm text-slate-200">{members.length} {members.length === 1 ? "categoría" : "categorías"} · {count} {count === 1 ? "producto" : "productos"}</p>
               </div>
-            </div>
+              <button className={smallBtn} onClick={() => addCategory(group)} aria-label={`Agregar categoría en ${section}`}>
+                <Plus size={16} /> Agregar categoría
+              </button>
+            </header>
+            {!members.length && <p className="p-4 text-sm text-gray-500">Sin categorías en esta sección.</p>}
+            {members.map(({ cat, index: ci }, position) => {
+              const reorder = (step) => {
+                const other = members[position + step]?.index;
+                if (other !== undefined) setCats(moveIn(cats, ci, other - ci));
+              };
+              return (
+                <details key={cat.id} data-testid={`editor-cat-${cat.id}`} className="border-t border-gray-200">
+                  <summary className="cursor-pointer bg-slate-50 px-4 py-4 text-slate-800 hover:bg-blue-50">
+                    <strong className="ml-1">{cat.name || "Sin nombre"}</strong>
+                    <span className="ml-3 inline-block rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-900">
+                      {cat.products.length} {groupOptions ? "platillo" : "producto"}{cat.products.length !== 1 && "s"}
+                    </span>
+                    {cat.hidden && <span className="ml-2 text-sm text-amber-800">Oculta</span>}
+                  </summary>
+                  <div className="p-4">
+                    <div className="grid gap-3 rounded-lg border border-blue-100 bg-blue-50 p-3 sm:grid-cols-2">
+                      <label className="text-sm font-medium">Sección
+                        <select className={inputCls} value={cat.group} onChange={e => {
+                          pendingFocus.current = `name-${cat.id}`;
+                          patchCat(ci, { group: e.target.value });
+                        }}>
+                          {sections.map(key => <option key={key} value={key}>{sectionNames[key] || key}</option>)}
+                        </select>
+                      </label>
+                      <label className="text-sm font-medium">Nombre de categoría
+                        <input id={`name-${cat.id}`} data-testid={`cat-nombre-${cat.id}`} className={inputCls}
+                          value={cat.name} onChange={e => patchCat(ci, { name: e.target.value })} />
+                      </label>
+                      <label className="text-sm font-medium">Etiqueta corta
+                        <input className={inputCls} placeholder={cat.name} value={cat.short || ""}
+                          onChange={e => patchCat(ci, { short: e.target.value })} />
+                      </label>
+                      <label className="text-sm font-medium">Tiempo de preparación
+                        <input className={inputCls} placeholder="Ej. 5 a 10 min" value={cat.time || ""}
+                          onChange={e => patchCat(ci, { time: e.target.value })} />
+                      </label>
+                      <label className="text-sm font-medium">Precio único
+                        <input className={inputCls} placeholder="Opcional" value={cat.sharedPrice || ""}
+                          onChange={e => patchCat(ci, { sharedPrice: e.target.value })} />
+                      </label>
+                      <div className="ml-auto flex items-center gap-1.5">
+                        <button data-testid={`cat-toggle-${cat.id}`} className={smallBtn} onClick={() => patchCat(ci, { hidden: !cat.hidden })}>
+                          {cat.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          {cat.hidden ? "Oculta" : "Visible"}
+                        </button>
+                        <button className={smallBtn} title="Subir categoría" disabled={!position} onClick={() => reorder(-1)}>
+                          <ArrowUp className="h-3.5 w-3.5" />
+                        </button>
+                        <button className={smallBtn} title="Bajar categoría" disabled={position === members.length - 1} onClick={() => reorder(1)}>
+                          <ArrowDown className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          data-testid={`cat-eliminar-${cat.id}`}
+                          className={`${smallBtn} text-red-600 hover:bg-red-50`}
+                          title="Eliminar categoría" onClick={() => { if (!cat.products.length || window.confirm(`¿Eliminar ${cat.name} y sus ${cat.products.length} productos?`)) setCats(cats.filter((_, idx) => idx !== ci)); }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
 
-            <div className="mt-4 space-y-3">
-              {cat.products.map((p, pi) => (
-                <div
-                  key={pi}
-                  data-testid={`editor-prod-${cat.id}-${pi}`}
-                  className={`rounded-lg border border-gray-100 bg-gray-50 p-3 ${p.hidden ? "opacity-50" : ""}`}
-                >
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      className={`${inputCls} max-w-xs font-medium uppercase`}
-                      value={p.name}
-                      onChange={(e) => patchProduct(ci, pi, { name: e.target.value })}
-                    />
-                    <input
-                      data-testid={`prod-precio-${cat.id}-${pi}`}
-                      className={`${inputCls} w-20`}
-                      placeholder="$"
-                      value={p.price || ""}
-                      onChange={(e) => patchProduct(ci, pi, { price: e.target.value })}
-                    />
-                    <select
-                      className="rounded-md border border-gray-300 px-2 py-1.5 text-xs"
-                      value={cat.id}
-                      onChange={(e) => moveProductTo(ci, pi, e.target.value)}
-                      title="Mover a otra categoría"
-                    >
-                      {cats.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
+                    <div className="mt-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="font-semibold text-slate-800">{section} / {cat.name}</h4>
+                        <button className={smallBtn} onClick={() => addProduct(ci)}>
+                          <Plus size={16} /> {groupOptions ? "Agregar platillo" : "Agregar producto"}
+                        </button>
+                      </div>
+                      {cat.products.map((p, pi) => (
+                        <div
+                          key={pi}
+                          data-testid={`editor-prod-${cat.id}-${pi}`}
+                          className={`rounded-lg border border-gray-100 bg-gray-50 p-3 ${p.hidden ? "opacity-50" : ""}`}
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <input
+                              id={`name-${cat.id}-${pi}`}
+                              placeholder={groupOptions ? "Nombre del platillo" : "Nombre del producto"}
+                              aria-label={`Producto ${pi + 1} de ${cat.name}`}
+                              className={`${inputCls} max-w-xs font-medium uppercase`}
+                              value={p.name}
+                              onChange={(e) => patchProduct(ci, pi, { name: e.target.value })}
+                            />
+                            <input
+                              data-testid={`prod-precio-${cat.id}-${pi}`}
+                              className={`${inputCls} w-20`}
+                              placeholder="$"
+                              value={p.price || ""}
+                              onChange={(e) => patchProduct(ci, pi, { price: e.target.value })}
+                            />
+                            <select
+                              className="min-w-0 max-w-full rounded-md border border-gray-300 px-2 py-1.5 text-xs"
+                              value={cat.id}
+                              onChange={(e) => moveProductTo(ci, pi, e.target.value)}
+                              title="Mover a otra categoría"
+                            >
+                              {cats.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {sectionNames[c.group] || c.group} / {c.name}
+                                </option>
+                              ))}
+                            </select>
+                            <div className="ml-auto flex items-center gap-1.5">
+                              <button className={smallBtn} onClick={() => patchProduct(ci, pi, { hidden: !p.hidden })}>
+                                {p.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                              </button>
+                              <button
+                                className={smallBtn}
+                                onClick={() => patchCat(ci, { products: moveIn(cat.products, pi, -1) })}
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                className={smallBtn}
+                                onClick={() => patchCat(ci, { products: moveIn(cat.products, pi, 1) })}
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                className={`${smallBtn} text-red-600 hover:bg-red-50`}
+                                onClick={() => patchCat(ci, { products: cat.products.filter((_, idx) => idx !== pi) })}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                            <input
+                              className={inputCls}
+                              placeholder="Descripción (opcional)"
+                              value={p.description || ""}
+                              onChange={(e) => patchProduct(ci, pi, { description: e.target.value })}
+                            />
+                            <ImageField
+                              testId={`prod-imagen-${cat.id}-${pi}`}
+                              value={p.image}
+                              onChange={(url) => patchProduct(ci, pi, { image: url })}
+                            />
+                          </div>
+                        </div>
                       ))}
-                    </select>
-                    <div className="ml-auto flex items-center gap-1.5">
-                      <button className={smallBtn} onClick={() => patchProduct(ci, pi, { hidden: !p.hidden })}>
-                        {p.hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      </button>
-                      <button
-                        className={smallBtn}
-                        onClick={() => patchCat(ci, { products: moveIn(cat.products, pi, -1) })}
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        className={smallBtn}
-                        onClick={() => patchCat(ci, { products: moveIn(cat.products, pi, 1) })}
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        className={`${smallBtn} text-red-600 hover:bg-red-50`}
-                        onClick={() => patchCat(ci, { products: cat.products.filter((_, idx) => idx !== pi) })}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      {cat.products.length > 0 && (
+                        <button data-testid={`cat-agregar-prod-${cat.id}`} className={smallBtn} onClick={() => addProduct(ci)}>
+                          <Plus size={16} /> Agregar {groupOptions ? "platillo" : "producto"} a {cat.name}
+                        </button>
+                      )}
                     </div>
                   </div>
-                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                    <input
-                      className={inputCls}
-                      placeholder="Descripción (opcional)"
-                      value={p.description || ""}
-                      onChange={(e) => patchProduct(ci, pi, { description: e.target.value })}
-                    />
-                    <ImageField
-                      testId={`prod-imagen-${cat.id}-${pi}`}
-                      value={p.image}
-                      onChange={(url) => patchProduct(ci, pi, { image: url })}
-                    />
-                  </div>
-                </div>
-              ))}
-              <button
-                data-testid={`cat-agregar-prod-${cat.id}`}
-                className={smallBtn}
-                onClick={() =>
-                  patchCat(ci, {
-                    products: [...cat.products, { name: "NUEVO PLATILLO", price: null, description: null, image: null, hidden: false }],
-                  })
-                }
-              >
-                <Plus className="h-3.5 w-3.5" /> Agregar platillo
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      <button
-        data-testid="editor-agregar-categoria"
-        onClick={addCategory}
-        className="mt-5 inline-flex items-center gap-2 rounded-full border border-dashed border-blue-400 px-5 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-50"
-      >
-        <Plus className="h-4 w-4" /> Agregar categoría
-      </button>
+                </details>
+              );
+            })}
+          </section>
+        );
+      })}
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-4xl justify-end">

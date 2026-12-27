@@ -27,7 +27,7 @@ const AdminBuffetEditor = () => {
           subtitle="Los cambios solo aplican a este buffet. Guarda para que surtan efecto."
           showName
           showTheme
-          groupOptions={["cocina", "dulce"]}
+          groupOptions={["cocina", "dulce", "carta", "snacks"]}
           onSave={async (d) => {
             try {
               await api.put(`/buffets/${id}`, { name: d.name, theme: d.theme, categories: d.categories });

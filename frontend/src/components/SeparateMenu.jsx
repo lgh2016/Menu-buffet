@@ -2,13 +2,6 @@ import Copyright from "./Copyright";
 import { ArrowLeft, ChevronRight, Sandwich, Utensils } from "lucide-react";
 import MenuSection from "./MenuSection";
 
-export function menuType(category) {
-  const name = category.name.trim().toLowerCase().replace(/[¡!]/g, "").replace(/\s+/g, " ");
-  if (name === "a la carta") return "carta";
-  if (name === "snacks a la carta") return "snacks";
-  return "buffet";
-}
-
 const options = [
   { key: "carta", label: "A la carta", Icon: Utensils },
   { key: "snacks", label: "Snacks a la carta", Icon: Sandwich },
