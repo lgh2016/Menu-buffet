@@ -22,7 +22,10 @@ def setup_panel(app, db):
     version = digest(path_hash + "|".join(users))
     lifetime = 4 * 3600
     secure = os.getenv("PANEL_LOCAL_HTTP") != "1"
+    cookie_path = os.getenv("PANEL_COOKIE_PATH", "/")
     cookie = "__Host-panel" if secure else "local_panel"
+    if secure and cookie_path != "/":
+        cookie = "__Secure-panel-preview"
 
     @app.on_event("startup")
     async def indexes():
@@ -70,14 +73,14 @@ def setup_panel(app, db):
             "_id": digest(token), "version": version,
             "expires": now + timedelta(seconds=lifetime),
         })
-        response.set_cookie(cookie, token, max_age=lifetime, httponly=True,
+        response.set_cookie(cookie, token, path=cookie_path, max_age=lifetime, httponly=True,
                             secure=secure, samesite="strict")
         return {"authenticated": True}
 
     @auth.delete("")
     async def logout(request: Request, response: Response):
         await db.panel_sessions.delete_one({"_id": digest(request.cookies.get(cookie, ""))})
-        response.delete_cookie(cookie, secure=secure, httponly=True, samesite="strict")
+        response.delete_cookie(cookie, path=cookie_path, secure=secure, httponly=True, samesite="strict")
         return {"authenticated": False}
 
     app.include_router(auth)

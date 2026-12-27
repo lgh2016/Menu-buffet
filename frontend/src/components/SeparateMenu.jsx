@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/api";
 import Copyright from "./Copyright";
 import { ArrowLeft, ChevronRight, Sandwich, Utensils } from "lucide-react";
 import MenuSection from "./MenuSection";
@@ -36,7 +37,7 @@ export function SeparateMenu({ sections, back }) {
           <button onClick={back} className="font-menu bg-azul inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold uppercase tracking-wide text-white">
             <ArrowLeft size={18} aria-hidden="true" /> Volver al buffet
           </button>
-          <img src="/images/logo-oficial.jpeg" alt="Los Andariegos" className="h-12 w-12 rounded-full" />
+          <img src={assetUrl("/images/logo-oficial.jpeg")} alt="Los Andariegos" className="h-12 w-12 rounded-full" />
         </div>
       </header>
       <main className="mx-auto max-w-3xl space-y-6 px-4 py-6">

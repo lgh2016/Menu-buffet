@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/api";
 import Copyright from "../Copyright";
 import PhotoBreak from "../PhotoBreak";
 import { motion } from "framer-motion";
@@ -82,7 +83,7 @@ const SeptSection = ({ category, eyebrow, accent }) => (
           className="flex items-baseline gap-3"
         >
           {p.image && (
-            <img src={p.image} alt="" className="h-10 w-10 shrink-0 self-center rounded-lg object-cover ring-1 ring-[#c9a227]/30" />
+            <img src={assetUrl(p.image)} alt="" className="h-10 w-10 shrink-0 self-center rounded-lg object-cover ring-1 ring-[#c9a227]/30" />
           )}
           <span className="font-menu text-[15px] font-medium uppercase leading-snug tracking-wide text-[#eadfc3] md:text-base">
             {p.name}
@@ -167,7 +168,7 @@ const SeptemberMenu = ({ buffet, photos, categories, activeId, onSelect, childre
 
       <footer className="border-t border-[#c9a227]/15 py-10 text-center">
         <img
-          src="/images/logo-oficial.jpeg"
+          src={assetUrl("/images/logo-oficial.jpeg")}
           alt="Los Andariegos"
           className="mx-auto h-16 w-16 rounded-full object-cover ring-1 ring-[#c9a227]/50"
         />

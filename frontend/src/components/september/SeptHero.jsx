@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/api";
 import { motion } from "framer-motion";
 import { Flame, ShrimpMark } from "../Decor";
 
@@ -19,7 +20,7 @@ const SeptHero = ({ onEnter, title, subtitle }) => {
       className="relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden px-6 text-center"
     >
       <img
-        src="/images/fondo-jinetes.jpeg"
+        src={assetUrl("/images/fondo-jinetes.jpeg")}
         alt=""
         aria-hidden="true"
         className="absolute inset-0 h-full w-full object-cover opacity-45"
@@ -49,7 +50,7 @@ const SeptHero = ({ onEnter, title, subtitle }) => {
         className="relative"
       >
         <img
-          src="/images/logo-oficial.jpeg"
+          src={assetUrl("/images/logo-oficial.jpeg")}
           alt="Logo oficial Los Andariegos - Buffet Mar y Tierra"
           data-testid="logo-oficial"
           className="h-44 w-44 rounded-full object-cover ring-2 ring-[#c9a227]/70 shadow-[0_0_70px_-10px_rgba(224,160,74,0.55)] md:h-56 md:w-56"

@@ -5,7 +5,7 @@ import MenuPage from "@/pages/MenuPage";
 import AdminBuffets from "@/pages/admin/AdminBuffets";
 import AdminBuffetEditor from "@/pages/admin/AdminBuffetEditor";
 import AdminDrinks from "@/pages/admin/AdminDrinks";
-import { api, panelPath } from "@/lib/api";
+import { api, panelPath, siteRoot, assetUrl } from "@/lib/api";
 
 function Panel() {
   const [state, setState] = useState("loading");
@@ -39,7 +39,7 @@ function Panel() {
   if (state === "login") return (
     <main className="grid min-h-screen place-items-center bg-blue-950 p-5">
       <form onSubmit={login} className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-8 shadow-xl">
-        <img className="mx-auto w-24 rounded-full" src="/images/logo-oficial.jpeg" alt="Los Andariegos" />
+        <img className="mx-auto w-24 rounded-full" src={assetUrl("/images/logo-oficial.jpeg")} alt="Los Andariegos" />
         <h1 className="text-center text-xl font-bold text-blue-950">Administración del menú</h1>
         <label className="block">Usuario
           <input required name="user" autoComplete="username" className="mt-1 w-full rounded-lg border p-3" />
@@ -65,9 +65,9 @@ function Panel() {
 
 export default function App() {
   return (
-    <BrowserRouter basename={panelPath || "/"}>
+    <BrowserRouter basename={panelPath || siteRoot}>
       <Toaster position="top-center" richColors />
-      {panelPath ? <Panel /> : window.location.pathname === "/" ? <MenuPage /> :
+      {panelPath ? <Panel /> : window.location.pathname === siteRoot ? <MenuPage /> :
         <p className="p-10 text-center">Página no encontrada</p>}
     </BrowserRouter>
   );

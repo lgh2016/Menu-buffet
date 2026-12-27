@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { api } from "@/lib/api";
+import { api, assetUrl } from "@/lib/api";
 
 // Keep phone photos small enough for the menu and the reverse proxy.
 async function preparePhoto(file) {
@@ -82,7 +82,7 @@ export default function GalleryEditor({ kitchen = false, photos, onChange, busy,
         {photos.map((photo, i) => (
           <div key={photo.src + i} className="min-w-0 overflow-hidden rounded-xl border">
             <div className="relative bg-white">
-              <img src={photo.src} className={`aspect-square w-full object-contain ${photo.hidden ? "opacity-40" : ""}`} alt={photo.alt} />
+              <img src={assetUrl(photo.src)} className={`aspect-square w-full object-contain ${photo.hidden ? "opacity-40" : ""}`} alt={photo.alt} />
               {photo.hidden && <span className="absolute left-2 top-2 rounded bg-gray-800 px-2 py-1 text-xs text-white">Oculta</span>}
               <button type="button" onClick={() => choose(i)} className="absolute bottom-2 right-2 rounded-full border bg-white px-3 py-1 text-xs font-semibold text-blue-800 shadow">Cambiar foto</button>
             </div>

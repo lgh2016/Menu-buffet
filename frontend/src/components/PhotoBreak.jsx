@@ -1,3 +1,4 @@
+import { assetUrl } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
@@ -47,7 +48,7 @@ export default function PhotoBreak({ photos, caption, drinks = false, dark = fal
         {photos.map((photo, i) => (
           <figure key={photo.src + i} style={{ width: slideWidth }} className="w-44 max-w-full shrink-0 snap-start first:ml-auto last:mr-auto md:w-56">
             <div className="group mx-auto max-w-56 overflow-hidden rounded-2xl bg-white shadow-[0_18px_44px_-20px_rgba(18,62,133,0.45)] ring-1 ring-black/10">
-              <img src={photo.src} alt={photo.alt} loading="lazy"
+              <img src={assetUrl(photo.src)} alt={photo.alt} loading="lazy"
                 className={`aspect-square w-full transition-transform duration-700 ease-out group-hover:scale-105 ${drinks ? "object-contain" : "object-cover"}`} />
             </div>
             <figcaption className="font-menu mt-3 break-words text-center text-[11px] font-semibold uppercase tracking-[0.3em]">

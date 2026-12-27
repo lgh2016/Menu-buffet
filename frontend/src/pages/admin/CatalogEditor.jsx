@@ -1,7 +1,7 @@
 import { defaultKitchenPhotos } from "@/lib/menuPhotos";
 import GalleryEditor from "./GalleryEditor";
 import { useRef, useState } from "react";
-import { api } from "@/lib/api";
+import { api, assetUrl } from "@/lib/api";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Plus, Save, Trash2 } from "lucide-react";
 
@@ -36,7 +36,7 @@ const ImageField = ({ value, onChange, testId }) => {
   return (
     <div className="flex items-center gap-2">
       {value ? (
-        <img src={value} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover ring-1 ring-gray-200" />
+        <img src={assetUrl(value)} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover ring-1 ring-gray-200" />
       ) : (
         <div className="h-10 w-10 shrink-0 rounded-md bg-gray-100" />
       )}

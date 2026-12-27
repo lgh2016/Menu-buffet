@@ -6,7 +6,7 @@ import { useSearchParams } from "react-router-dom";
 import { MenuChoices, SeparateMenu, menuType } from "@/components/SeparateMenu";
 import { useLayoutEffect, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
-import { api } from "@/lib/api";
+import { api, assetUrl } from "@/lib/api";
 import useScreenWakeLock from "@/hooks/useScreenWakeLock";
 import Hero from "@/components/Hero";
 import CategoryNav from "@/components/CategoryNav";
@@ -112,7 +112,7 @@ const MenuPage = () => {
   if (error) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center">
-        <img src="/images/logo-oficial.jpeg" alt="Los Andariegos" className="h-20 w-20 rounded-full object-cover" />
+        <img src={assetUrl("/images/logo-oficial.jpeg")} alt="Los Andariegos" className="h-20 w-20 rounded-full object-cover" />
         <p className="font-menu text-sm uppercase tracking-widest text-gray-500">
           No pudimos cargar el menú. Intenta de nuevo en un momento.
         </p>
@@ -124,7 +124,7 @@ const MenuPage = () => {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <img
-          src="/images/logo-oficial.jpeg"
+          src={assetUrl("/images/logo-oficial.jpeg")}
           alt="Cargando Los Andariegos"
           className="h-24 w-24 animate-pulse rounded-full object-cover"
         />
@@ -169,7 +169,7 @@ const MenuPage = () => {
       />
 
       {theme.banner && (
-        <img src={theme.banner} alt={data.buffet.name} className="max-h-40 w-full object-cover" />
+        <img src={assetUrl(theme.banner)} alt={data.buffet.name} className="max-h-40 w-full object-cover" />
       )}
 
       <CategoryNav categories={categories} activeId={activeId} onSelect={scrollTo}>{choices}</CategoryNav>
@@ -203,7 +203,7 @@ const MenuPage = () => {
 
       <footer className="border-t border-stone-300 py-10 text-center">
         <img
-          src="/images/logo-oficial.jpeg"
+          src={assetUrl("/images/logo-oficial.jpeg")}
           alt="Los Andariegos"
           className="mx-auto h-16 w-16 rounded-full object-cover opacity-90"
         />
